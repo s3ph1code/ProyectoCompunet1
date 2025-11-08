@@ -1,0 +1,13 @@
+{
+  "name": "chatapp-proxy",
+  "version": "0.1.0",
+  "description": "HTTP proxy for the Java socket chat backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.19.2"
+  }
+}

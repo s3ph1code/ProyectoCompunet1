@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Chat HTTP</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="chat-app">
+        <aside class="sidebar">
+            <div class="brand">
+                <h1>ChatApp</h1>
+                <p>HTTP + Proxy hacia backend TCP</p>
+            </div>
+
+            <section class="panel" id="registerPanel">
+                <h2>Cuenta</h2>
+                <p class="panel-subtitle">Registra tu usuario y cámbialo cuando necesites probar como otra persona.</p>
+                <form id="registerForm" class="stack">
+                    <label for="registerUsername">Nombre de usuario</label>
+                    <input type="text" id="registerUsername" placeholder="Ej: Camila" required />
+                    <button type="submit">Registrar</button>
+                </form>
+                <div class="active-user">
+                    <label for="activeUser">Usuario activo</label>
+                    <select id="activeUser">
+                        <option value="">— Ninguno —</option>
+                    </select>
+                </div>
+                <button id="unregisterButton" class="danger" disabled>Borrar usuario</button>
+                <p id="statusBar" class="status"></p>
+            </section>
+
+            <section class="panel" id="newChatPanel">
+                <h2>Nueva conversación</h2>
+                <form id="contactForm" class="stack">
+                    <label for="contactUsername">Abrir chat con usuario</label>
+                    <input type="text" id="contactUsername" placeholder="usuario destino" />
+                    <button type="submit">Agregar chat</button>
+                </form>
+
+                <form id="groupForm" class="stack">
+                    <label for="groupId">Crear grupo</label>
+                    <input type="text" id="groupId" placeholder="Nombre del grupo" required />
+                    <label for="groupMembers">Miembros (coma)</label>
+                    <input type="text" id="groupMembers" placeholder="kevin,camila" required />
+                    <button type="submit">Crear grupo</button>
+                </form>
+            </section>
+
+            <section class="panel chats" id="chatListPanel">
+                <div class="panel-header">
+                    <h2>Conversaciones</h2>
+                    <button id="refreshChats" title="Actualizar">⟳</button>
+                </div>
+                <ul id="chatList" class="chat-list"></ul>
+            </section>
+        </aside>
+
+        <main class="chat-area">
+            <header class="chat-header">
+                <div>
+                    <h2 id="chatTitle">Selecciona un chat</h2>
+                    <p id="chatSubtitle">Elige un usuario o grupo para ver los mensajes.</p>
+                </div>
+                <div>
+                    <button id="refreshHistory" class="ghost" disabled>Actualizar</button>
+                </div>
+            </header>
+
+            <section id="messageList" class="message-list empty-state">
+                <p>Registra un usuario y selecciona una conversación para comenzar.</p>
+            </section>
+
+            <form id="messageComposer" class="message-composer" autocomplete="off">
+                <textarea id="messageInput" rows="2" placeholder="Escribe un mensaje" disabled></textarea>
+                <button type="submit" id="sendButton" disabled>Enviar</button>
+            </form>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

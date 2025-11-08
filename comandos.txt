@@ -1,0 +1,20 @@
+# Comandos para ejecutar la aplicación de chat
+
+## Con Gradle (recomendado)
+
+# Construir el proyecto
+./gradlew build
+
+# Ejecutar el servidor
+./gradlew :app:run
+
+# Ejecutar el cliente
+./gradlew :app:runClient
+
+## Con Java directamente
+
+# Ejecutar el servidor
+java -cp "app/build/libs/app.jar" org.chatapp.server.TCPServer
+
+# Ejecutar el cliente
+java -cp "app/build/libs/app.jar" org.chatapp.client.TCPClient
