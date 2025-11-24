@@ -42,8 +42,10 @@
                 <form id="groupForm" class="stack">
                     <label for="groupId">Crear grupo</label>
                     <input type="text" id="groupId" placeholder="Nombre del grupo" required />
-                    <label for="groupMembers">Miembros (coma)</label>
-                    <input type="text" id="groupMembers" placeholder="kevin,camila" required />
+                    <label for="groupMembers">Miembros</label>
+                    <select id="groupMembers" multiple size="5" class="multi-select">
+                    </select>
+                    <small>Mantén Ctrl para seleccionar varios</small>
                     <button type="submit">Crear grupo</button>
                 </form>
             </section>
@@ -79,6 +81,6 @@
         </main>
     </div>
 
-    <script src="app.js"></script>
+    <script src="dist/bundle.js"></script>
 </body>
 </html>

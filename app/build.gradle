@@ -25,6 +25,7 @@ dependencies {
 
     implementation 'com.google.code.gson:gson:2.10.1'
     implementation 'org.xerial:sqlite-jdbc:3.41.2.1'
+    implementation 'com.zeroc:ice:3.7.10'
 }
 
 // Apply a specific Java toolchain to ease working on different environments.
@@ -36,7 +37,7 @@ java {
 
 application {
     // Define the main class for the application.
-    mainClass = 'org.chatapp.server.TCPServer'
+    mainClass = 'org.chatapp.server.IceServer'
 }
 
 // Create a task to run the client

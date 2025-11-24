@@ -1,165 +1,102 @@
-# Chat App (v2 – Cliente HTTP + Proxy)
+# Proyecto Final: Sistema de Chat RPC con ZeroC Ice
 
-- Proxy HTTP en Node/Express que traduce peticiones REST a comandos TCP existentes.
-- Cliente web en HTML/CSS/JS con selector de usuario activo.
-- Histórico extendido que muestra destinatarios (`to_user`, `to_group`).
+Este proyecto consiste en la migración de un sistema de chat a una arquitectura basada en **RPC (Remote Procedure Call)** utilizando el middleware **ZeroC Ice**. El sistema permite la comunicación en tiempo real entre un cliente web y un servidor Java mediante **WebSockets**.
 
-## Integrantes
+##  Integrantes
+- **Kevin Cifuentes**
 
-Kevin Cifuentes Q
+##  Descripción del Sistema
 
+El sistema está dividido en dos componentes principales:
 
-## Requerimientos Implementados
+1.  **Servidor (Backend)**: Desarrollado en **Java**. Gestiona la lógica de negocio, la persistencia de datos (SQLite) y la distribución de mensajes. Actúa como el servidor Ice.
+2.  **Cliente (Frontend)**: Desarrollado en **HTML5, CSS3 y JavaScript (Vanilla)**. Utiliza la librería `ice` para JavaScript (Ice.js) para comunicarse con el servidor directamente desde el navegador a través de WebSockets.
 
-### Back-End (Java Backend TCP)
+### Flujo de Comunicación y Arquitectura
 
-1. **Creación de grupos de chat**
-   - Permite crear grupos y añadir miembros
-   - Los grupos se guardan en la base de datos SQLite
+La comunicación sigue el patrón **Cliente-Servidor** con **Callbacks** (Patrón Delegado) para notificaciones en tiempo real:
 
-2. **Mensajes de texto**
-   - Envío de mensajes a usuarios individuales o grupos
-   - Historial de mensajes almacenado en base de datos
+1.  **Establecimiento de Conexión**:
+    *   El cliente web inicializa el runtime de Ice y establece una conexión **WebSocket (`ws`)** al puerto `10000` del servidor.
+    *   Se utiliza un proxy `ChatService` para invocar métodos en el servidor.
 
-3. **Notas de voz**
-   - Envío de archivos de audio a usuarios individuales o grupos
-   - Almacenamiento y recuperación de notas de voz en disco
+2.  **Registro y Callbacks (Patrón Delegado)**:
+    *   Al registrarse, el cliente crea un **Object Adapter** local y expone un objeto `ChatClient` (implementación de la interfaz `ChatClient` definida en Slice).
+    *   El cliente envía una referencia de este objeto (proxy) al servidor mediante el método `register`.
+    *   El servidor almacena este proxy, permitiéndole invocar métodos en el cliente (como `receiveMessage`) de forma asíncrona cuando ocurren eventos (mensajes nuevos).
 
-4. **Llamadas**
-   - Llamadas entre usuarios individuales o grupos utilizando UDP relay
+3.  **Intercambio de Mensajes y Audio**:
+    *   **Texto**: Se envían como estructuras de datos definidas en Slice.
+    *   **Audio**: Se capturan mediante la API `MediaRecorder` del navegador, se convierten a arreglos de bytes y se transmiten vía RPC. El servidor los almacena en disco y distribuye la referencia o el contenido a los destinatarios.
 
-5. **Historial**
-   - Almacenamiento de todos los mensajes enviados (texto y audio)
-   - Recuperación de historial mediante comandos
+4.  **Persistencia**:
+    *   Todos los usuarios, grupos y mensajes se almacenan en una base de datos **SQLite** (`chatapp.db`) para garantizar la persistencia entre reinicios.
 
-### Cliente HTTP (Tarea 2)
+## 🛠️ Requisitos Previos
 
-1. **Registro de usuario vía HTTP**
-2. **Creación de grupos mediante formulario web**
-3. **Envío de mensajes de texto a usuarios o grupos**
-4. **Consulta de historial (texto y registros de audio)**
-5. **Proxy HTTP (Node/Express) que traduce solicitudes HTTP a comandos TCP existentes**
+*   **Java JDK 23** (o superior).
+*   **Node.js** (v16+ recomendado) y **npm**.
+*   **ZeroC Ice 3.7** (para las herramientas `slice2java` y `slice2js`).
 
-## Decisiones de Diseño
+## 📂 Estructura del Proyecto
 
-### Protocolos de Comunicación
+*   `slice/`: Contiene el archivo `Chat.ice` (Definición de la interfaz IDL).
+*   `app/`: Proyecto Gradle (Java).
+    *   `src/main/java/org/chatapp/server/`: Lógica del servidor (`ChatServiceImpl`, `IceServer`).
+    *   `src/main/java/org/chatapp/db/`: Gestión de base de datos.
+*   `web/`: Proyecto Webpack (JavaScript).
+    *   `src/index.js`: Lógica del cliente, manejo del DOM y comunicación Ice.
+    *   `generated/`: Código JavaScript generado por `slice2js`.
 
-- **TCP**: Utilizado para mensajes de texto, comandos del sistema, transferencia de archivos de audio (notas de voz) y señalización de llamadas. TCP garantiza la entrega confiable y ordenada de estos datos críticos.
+## 🚀 Instrucciones de Ejecución
 
-- **UDP**: Utilizado para transmisión de audio en tiempo real durante llamadas. UDP se eligió por su baja latencia y porque la pérdida ocasional de paquetes de audio es preferible a la alta latencia que podría causar TCP.
+### 1. Generación de Código (Slice)
 
-### Arquitectura
+Es necesario generar el código base (stubs/skeletons) antes de compilar.
 
-- **Cliente CLI (Java)**: Interfaz original por consola basada en sockets TCP.
-- **Cliente HTTP (HTML/CSS/JS)**: Interfaz web que interactúa mediante HTTP.
-- **Proxy HTTP (Node/Express)**: Traductor entre el cliente web y el backend TCP. Mantiene conexiones persistentes a sockets del servidor Java y expone endpoints REST.
-- **Servidor TCP Java**: Core del sistema, mantiene usuarios, grupos, mensajes, almacenamiento y llamadas.
-- **Relay UDP**: Componente del servidor que facilita la comunicación UDP durante llamadas (no expuesto en el cliente web en esta etapa).
-- **Base de Datos SQLite**: Persistencia de mensajes, grupos y metadatos.
-
-## Cómo ejecutar la aplicación
-
-### Requisitos previos
-
-- Java JDK 17+ (sugerido)
-- Gradle
-- Node.js 18+
-
-### 1. Backend Java (servidor TCP + UDP)
-
+**Para el Servidor (Java):**
+Desde la raíz del proyecto:
 ```bash
-./gradlew :app:run
+slice2java --output-dir app/src/main/java slice/Chat.ice
 ```
 
-El servidor escucha por defecto en TCP `localhost:12345` y el relay UDP en `50000`.
+**Para el Cliente (JavaScript):**
+Desde la raíz del proyecto:
+```bash
+slice2js --output-dir web/generated slice/Chat.ice
+```
 
-### 2. Proxy HTTP (Node/Express)
+### 2. Ejecutar el Servidor (Backend)
+
+El servidor se iniciará en el puerto `10000`.
 
 ```bash
-cd proxy
-npm install
+cd app
+./gradlew run
+```
+*(En Windows, si usas PowerShell o CMD, usa `gradlew run` sin `./`)*
+
+### 3. Ejecutar el Cliente (Frontend)
+
+El cliente web se servirá en el puerto `9000`.
+
+```bash
+cd web
+npm install  # Solo la primera vez
 npm start
 ```
 
-El proxy expone por defecto `http://localhost:8080` y se comunica con el backend TCP.
+Abre tu navegador en: **http://localhost:9000**
 
-### 3. Cliente Web
+## ✨ Funcionalidades Implementadas
 
-El cliente se encuentra en `web/`. Puedes servirlo con cualquier servidor estático, por ejemplo:
+*   ✅ **Registro de Usuarios**: Con persistencia de sesión.
+*   ✅ **Chat Individual y Grupal**: Creación de grupos con selección múltiple de usuarios.
+*   ✅ **Tiempo Real**: Actualización instantánea de mensajes mediante WebSockets y Callbacks de Ice.
+*   ✅ **Historial**: Persistencia de mensajes en base de datos SQLite.
+*   ✅ **Notas de Voz**: Grabación en navegador, envío, almacenamiento en servidor y reproducción.
+*   ✅ **Privacidad**: Filtrado de historial para asegurar que los usuarios solo vean sus conversaciones.
 
-```bash
-npx serve web
-# o
-npx http-server web
-```
-
-Luego abre `http://localhost:3000` (o el puerto que indique la herramienta) en tu navegador.
-
-
-
-#### Flujo sugerido para pruebas
-
-1. Abre el navegador en la URL indicada por el servidor estático.
-2. Registra varios usuarios (por ejemplo `Kevin`, `Camila`).
-3. Usa el selector **Usuario activo** para alternar quién envía las acciones.
-4. Crea grupos indicando miembros separados por coma.
-5. Envía mensajes a usuarios individuales y a grupos.
-6. Consulta el historial; verás `sender`, `to_user`, `to_group` y contenido.
-7. Opcional: borra usuarios con el botón para cerrar sus conexiones.
-
-### 4. Cliente CLI (opcional)
-
-Si deseas usar la interfaz de consola original:
-
-```bash
-./gradlew :app:runClient
-```
-
-### Reiniciar la demo (base de datos limpia)
-
-Para comenzar desde cero sin usuarios, grupos ni notas de voz guardadas:
-
-```bash
-./gradlew :app:resetDatabase
-# Para Windows también puedes usar
-gradlew.bat :app:resetDatabase
-```
-
-El comando elimina el archivo `chatapp.db` y la carpeta `storage/` donde se guardan notas de voz.
-
-## Endpoints del Proxy HTTP
-
-- `POST /api/register` → `{ username }`
-- `DELETE /api/register/:username`
-- `POST /api/groups` → `{ username, groupId, members: [] }`
-- `POST /api/messages` → `{ username, toType, to, message }`
-- `GET /api/history?username=...&limit=...`
-
-El proxy mantiene una conexión TCP por usuario y traduce los request/response a los comandos existentes del backend.
-
-## Comandos disponibles en el cliente CLI
-
-- `/register nombre`
-- `/unregister [nombre]`
-- `/creategroup grupo usuario1,usuario2`
-- `/send usuario mensaje`
-- `/sendgroup grupo mensaje`
-- `/sendvoice usuario ruta/archivo.wav`
-- `/sendvoicegroup grupo ruta/archivo.wav`
-- `/startcall usuario`
-- `/startcall grupo group`
-- `/joincall idLlamada puertoUDP`
-- `/history`
-- `/help`
-- `/quit`
-
-## Notas técnicas
-
-### Flujo de Comunicación Cliente Web → Proxy → Backend
-
-1. El cliente web invoca un endpoint HTTP (`fetch` hacia `http://localhost:8080/api/...`).
-2. El proxy Express recibe la petición y ubica (o crea) una conexión TCP asociada al usuario.
-3. El proxy traduce la petición HTTP a un JSON compatible con el backend y lo envía por el socket.
-4. El backend procesa el comando y devuelve una respuesta JSON.
-5. El proxy responde al cliente web con el contenido recibido.
-
+---
+**Proyecto Final - Computación en Internet 1**
+Universidad Icesi - 2025-2

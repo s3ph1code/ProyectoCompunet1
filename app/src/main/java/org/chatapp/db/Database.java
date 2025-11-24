@@ -2,6 +2,8 @@ package org.chatapp.db;
 
 import java.sql.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Database {
     private static final String DB_URL = "jdbc:sqlite:chatapp.db";
@@ -99,5 +101,77 @@ public class Database {
         } catch (SQLException e) {
             e.printStackTrace();
         }
+    }
+
+    public String getGroupMembers(String groupId) {
+        String sql = "SELECT members FROM groups WHERE group_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, groupId);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getString("members");
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return "";
+    }
+
+    public java.util.List<String> getAllUsers() {
+        java.util.List<String> users = new java.util.ArrayList<>();
+        String sql = "SELECT username FROM users";
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                users.add(rs.getString("username"));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return users;
+    }
+
+    public java.util.List<String> getGroupsForUser(String username) {
+        java.util.List<String> groups = new java.util.ArrayList<>();
+        String sql = "SELECT group_id, members FROM groups";
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery(sql)) {
+            while (rs.next()) {
+                String members = rs.getString("members");
+                if (members != null) {
+                    for (String m : members.split(",")) {
+                        if (m.trim().equals(username)) {
+                            groups.add(rs.getString("group_id"));
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return groups;
+    }
+
+    public ResultSet getMessagesForUser(String username, java.util.List<String> groupIds, int limit) throws SQLException {
+        StringBuilder sql = new StringBuilder("SELECT * FROM messages WHERE sender = ? OR to_user = ?");
+        if (!groupIds.isEmpty()) {
+            sql.append(" OR to_group IN (");
+            for (int i = 0; i < groupIds.size(); i++) {
+                sql.append(i == 0 ? "?" : ",?");
+            }
+            sql.append(")");
+        }
+        sql.append(" ORDER BY id DESC LIMIT ?");
+        
+        PreparedStatement ps = conn.prepareStatement(sql.toString());
+        int idx = 1;
+        ps.setString(idx++, username);
+        ps.setString(idx++, username);
+        for (String gid : groupIds) {
+            ps.setString(idx++, gid);
+        }
+        ps.setInt(idx, limit);
+        return ps.executeQuery();
     }
 }

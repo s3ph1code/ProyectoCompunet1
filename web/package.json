@@ -1,0 +1,20 @@
+{
+  "name": "chatapp-client",
+  "version": "1.0.0",
+  "description": "Ice Chat Client",
+  "main": "app.js",
+  "scripts": {
+    "build": "webpack --mode development",
+    "compile-slice": "slice2js --output-dir generated ../slice/Chat.ice",
+    "start": "webpack serve --open"
+  },
+  "dependencies": {
+    "ice": "^3.7.10"
+  },
+  "devDependencies": {
+    "slice2js": "^3.7.10",
+    "webpack": "^5.88.0",
+    "webpack-cli": "^5.1.0",
+    "webpack-dev-server": "^4.15.1"
+  }
+}
